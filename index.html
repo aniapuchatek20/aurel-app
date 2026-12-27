@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURÉL — Smart Wellness & Ambient Ecosystem</title>
+<style>
+  :root {
+    --bg-outer: #e9e4dc;
+    --bg-phone: #f7f4ef;
+    --card-bg: #ffffff;
+    --text-main: #1f1e1c;
+    --text-muted: #78736b;
+    --accent: #b8895a;
+    --accent-soft: #f2e8dc;
+    --border: #e6e0d6;
+    --glow-color: rgba(255, 195, 110, 0.55);
+    --beam-top: #ffd28a;
+    --beam-bottom: #ff9d5c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: linear-gradient(135deg, #dfd8ce 0%, #cfc6b8 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: var(--text-main);
+  }
+
+  /* Phone Frame */
+  .phone-shell {
+    width: 390px;
+    max-width: 100%;
+    height: 820px;
+    max-height: 92vh;
+    background: var(--bg-phone);
+    border-radius: 44px;
+    box-shadow: 0 30px 70px rgba(31, 30, 28, 0.22), 0 0 0 10px #252422, 0 0 0 12px #524f4a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Top Notch & Status Bar */
+  .status-bar {
+    padding: 14px 26px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+    background: var(--bg-phone);
+    z-index: 10;
+  }
+
+  .notch {
+    width: 110px;
+    height: 22px;
+    background: #1c1b1a;
+    border-radius: 14px;
+  }
+
+  /* App Header */
+  .app-header {
+    padding: 8px 24px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand-title {
+    font-size: 20px;
+    letter-spacing: 5px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .room-pill {
+    font-size: 11px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 20px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+
+  .dot-online {
+    width: 7px;
+    height: 7px;
+    background: #5ca36c;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #5ca36c;
+  }
+
+  .dot-offline {
+    background: #b5b0a8;
+    box-shadow: none;
+  }
+
+  /* Scrollable Screen Content */
+  .screen-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px 24px;
+    scrollbar-width: none;
+  }
+  .screen-content::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-view {
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+  .tab-view.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Live Room Visualizer Card */
+  .visualizer-card {
+    background: linear-gradient(180deg, #272523 0%, #191816 100%);
+    border-radius: 28px;
+    padding: 20px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 18px;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14);
+  }
+
+  .ambient-halo {
+    position: absolute;
+    top: -30px;
+    left: 20px;
+    width: 180px;
+    height: 220px;
+    background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
+    pointer-events: none;
+    transition: all 0.5s ease;
+  }
+
+  .vis-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: relative;
+    z-index: 2;
+  }
+
+  .vis-scene-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .vis-scene-name {
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .vis-scent-tag {
+    font-size: 12px;
+    color: rgba(255,255,255,0.78);
+    margin-top: 4px;
+  }
+
+  .power-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 17px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+  }
+
+  .power-btn.off {
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* Hardware Illustration inside Visualizer */
+  .hardware-stage {
+    height: 115px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 12px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hw-beam {
+    width: 12px;
+    height: 102px;
+    background: #8a8680;
+    border-radius: 6px;
+    padding: 2px;
+    display: flex;
+    justify-content: center;
+    box-shadow: 0 0 24px var(--glow-color);
+    transition: all 0.4s ease;
+  }
+
+  .hw-beam-strip {
+    width: 6px;
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--beam-top), var(--beam-bottom));
+    transition: all 0.4s ease;
+  }
+
+  .hw-one {
+    width: 48px;
+    height: 76px;
+    background: linear-gradient(90deg, #dcd6cc, #f2ede4, #cfc8bd);
+    border-radius: 10px 10px 6px 6px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hw-one-top {
+    width: 100%;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 10px 10px 0 0;
+    box-shadow: inset 0 -4px 10px var(--glow-color);
+  }
+
+  .mist-stream {
+    position: absolute;
+    top: -24px;
+    width: 18px;
+    height: 24px;
+    background: radial-gradient(ellipse at bottom, rgba(255,255,255,0.55), transparent 75%);
+    animation: mistFloat 2.4s infinite ease-in-out;
+  }
+
+  @keyframes mistFloat {
+    0%, 100% { transform: translateY(0) scaleX(0.9); opacity: 0.45; }
+    50% { transform: translateY(-5px) scaleX(1.2); opacity: 0.85; }
+  }
+
+  .hw-glow {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, var(--beam-top));
+    box-shadow: 0 0 18px var(--glow-color);
+    transition: all 0.4s ease;
+  }
+
+  .hw-touch {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #d8d3cb;
+    border: 1px solid #aba59c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hw-touch-dial {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #f5f2ed;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  /* Section Headings */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin: 16px 0 10px;
+  }
+
+  /* Mood Scenes Grid */
+  .scenes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .scene-btn {
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .scene-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .scene-icon {
+    font-size: 20px;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .scene-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .scene-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Sliders Card */
+  .control-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .slider-row {
+    margin-bottom: 14px;
+  }
+  .slider-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .slider-val {
+    color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  /* Capsules & Devices Cards */
+  .device-item {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .device-info h4 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .device-info p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider-toggle {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #d6d0c7;
+    transition: .3s;
+    border-radius: 24px;
+  }
+  .slider-toggle:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+  }
+  input:checked + .slider-toggle {
+    background-color: var(--accent);
+  }
+  input:checked + .slider-toggle:before {
+    transform: translateX(20px);
+  }
+
+  /* Capsule Progress Bar */
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #ece6dd;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 6px;
+    transition: width 0.4s ease;
+  }
+
+  .btn-action {
+    background: var(--text-main);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Bottom Navigation Bar */
+  .bottom-nav {
+    background: var(--card-bg);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px 20px;
+    display: flex;
+    justify-content: space-around;
+  }
+
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .nav-item.active {
+    color: var(--accent);
+  }
+
+  .nav-icon {
+    font-size: 18px;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: #1f1e1c;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-shell">
+  <div id="toast" class="toast">Zsynchronizowano z AURÉL One</div>
+
+  <div class="status-bar">
+    <span>21:43</span>
+    <div class="notch"></div>
+    <span>Wi-Fi • 100%</span>
+  </div>
+
+  <div class="app-header">
+    <div class="brand-title">AURÉL</div>
+    <div class="room-pill">
+      <span id="statusDot" class="dot-online"></span>
+      <span id="statusText">Sypialnia • Online</span>
+    </div>
+  </div>
+
+  <div class="screen-content">
+
+    <!-- TAB 1: STUDIO / NASTRÓJ -->
+    <div id="tab-home" class="tab-view active">
+      <div class="visualizer-card" id="visCard">
+        <div class="ambient-halo" id="ambientHalo"></div>
+        <div class="vis-top">
+          <div>
+            <div class="vis-scene-label">Aktywna scena</div>
+            <div class="vis-scene-name" id="sceneTitle">Poranek</div>
+            <div class="vis-scent-tag" id="sceneScent">Kapsuła: Bergamotka &amp; Cytrus</div>
+          </div>
+          <button class="power-btn" id="powerBtn" onclick="toggleSystem()" title="Włącz / Wyłącz">⏻</button>
+        </div>
+
+        <div class="hardware-stage">
+          <div class="hw-beam" id="hwBeam"><div class="hw-beam-strip" id="hwBeamStrip"></div></div>
+          <div class="hw-one">
+            <div class="mist-stream" id="mistStream"></div>
+            <div class="hw-one-top" id="hwOneTop"></div>
+          </div>
+          <div class="hw-glow" id="hwGlow"></div>
+          <div class="hw-touch"><div class="hw-touch-dial"></div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Wybierz nastrój</div>
+      <div class="scenes-grid">
+        <button class="scene-btn active" onclick="selectScene('poranek', this)">
+          <span class="scene-icon">🌅</span>
+          <div class="scene-title">Poranek</div>
+          <div class="scene-sub">Bergamotka • 4200K</div>
+        </button>
+        <button class="scene-btn" onclick="selectScene('skupienie', this)">
+          <span class="scene-icon">🌲</span>
+          <div class="scene-title">Skupienie</div>
+          <div class="scene-sub">Drzewo Sandałowe • 5200K</div>
+        </button>
+        <button class="scene-btn" onclick="selectScene('relaks', this)">
+          <span class="scene-icon">🍵</span>
+          <div class="scene-title">Relaks</div>
+          <div class="scene-sub">Biała Herbata • 2700K</div>
+        </button>
+        <button class="scene-btn" onclick="selectScene('sen', this)">
+          <span class="scene-icon">🌙</span>
+          <div class="scene-title">Głęboki Sen</div>
+          <div class="scene-sub">Lawenda &amp; Rumianek • 2000K</div>
+        </button>
+      </div>
+
+      <div class="section-title">Precyzyjna kontrola</div>
+      <div class="control-card">
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>Jasność światła (Beam + Glow)</span>
+            <span class="slider-val" id="lightVal">75%</span>
+          </div>
+          <input type="range" id="lightSlider" min="10" max="100" value="75" oninput="updateLight(this.value)">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header">
+            <span>Intensywność mgiełki (AURÉL One)</span>
+            <span class="slider-val" id="mistVal">Poziom 2 (Średni)</span>
+          </div>
+          <input type="range" id="mistSlider" min="0" max="3" value="2" oninput="updateMist(this.value)">
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: URZĄDZENIA -->
+    <div id="tab-devices" class="tab-view">
+      <div class="section-title">Połączone moduły (ESP-NOW)</div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>AURÉL One (Baza Główna)</h4>
+          <p>Zasilanie sieciowe • Zimna nebulizacja</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="toggleDevice('AURÉL One', this.checked)">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>AURÉL Beam (Listwa Ścienna)</h4>
+          <p>LED RGBWW • Synchronizacja płynna</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleBeam" checked onchange="toggleBeamDevice(this.checked)">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>AURÉL Glow (Lampka Nocna)</h4>
+          <p>Bateria 88% • Szklana kula</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleGlow" checked onchange="toggleGlowDevice(this.checked)">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>AURÉL Touch (Kontroler Ścienny)</h4>
+          <p>Bateria 94% • Pokrętło i dotyk</p>
+        </div>
+        <span style="font-size:12px; color:#5ca36c; font-weight:600;">Aktywny</span>
+      </div>
+    </div>
+
+    <!-- TAB 3: KAPSUŁY ZAPACHOWE -->
+    <div id="tab-scents" class="tab-view">
+      <div class="section-title">Zainstalowana kapsuła NFC</div>
+      <div class="control-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h4 id="activeCapsuleName" style="font-size:16px;">No. 01 — Bergamotka &amp; Cytrus</h4>
+            <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">100% czysty olejek eteryczny • 15 ml</p>
+          </div>
+          <span id="capsulePct" style="font-size:16px; font-weight:700; color:var(--accent);">82%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="capsuleBar" style="width: 82%;"></div>
+        </div>
+        <p style="font-size:11px; color:var(--text-muted); margin-top:8px;">Szacowany czas pracy: ok. 46 godzin dyfuzji</p>
+      </div>
+
+      <div class="section-title">Biblioteka kapsuł AURÉL</div>
+      <div class="device-item">
+        <div class="device-info">
+          <h4>No. 02 — Drzewo Sandałowe</h4>
+          <p>Głębokie skupienie i wyciszenie myśli</p>
+        </div>
+        <button class="btn-action" onclick="swapCapsule('No. 02 — Drzewo Sandałowe', 95)">Załóż</button>
+      </div>
+      <div class="device-item">
+        <div class="device-info">
+          <h4>No. 03 — Biała Herbata &amp; Figa</h4>
+          <p>Popołudniowy relaks w salonie</p>
+        </div>
+        <button class="btn-action" onclick="swapCapsule('No. 03 — Biała Herbata & Figa', 68)">Załóż</button>
+      </div>
+      <div class="device-item">
+        <div class="device-info">
+          <h4>No. 04 — Lawenda &amp; Rumianek</h4>
+          <p>Rytuał przed snem</p>
+        </div>
+        <button class="btn-action" onclick="swapCapsule('No. 04 — Lawenda & Rumianek', 100)">Załóż</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: HARMONOGRAM -->
+    <div id="tab-schedule" class="tab-view">
+      <div class="section-title">Rytuały dobowe</div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>07:00 — Delikatne Budzenie</h4>
+          <p>Stopniowe rozjaśnianie Beam + Cytrus (15 min)</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="showToast('Zaktualizowano rytuał poranny')">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>22:15 — Wyciszenie Wieczorne</h4>
+          <p>Bursztynowe światło Glow + Lawenda (30 min)</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="showToast('Zaktualizowano rytuał wieczorny')">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <div class="device-item">
+        <div class="device-info">
+          <h4>23:30 — Automatyczne Uśpienie</h4>
+          <p>Wyłączenie wszystkich lamp i dyfuzora</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="showToast('Zaktualizowano tryb nocny')">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('home', this)">
+      <span class="nav-icon">✨</span>
+      <span>Nastrój</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('devices', this)">
+      <span class="nav-icon">💡</span>
+      <span>Moduły</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('scents', this)">
+      <span class="nav-icon">🌿</span>
+      <span>Kapsuły</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('schedule', this)">
+      <span class="nav-icon">⏰</span>
+      <span>Rytuały</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  let systemOn = true;
+
+  const scenes = {
+    poranek: {
+      title: "Poranek",
+      scent: "Kapsuła: Bergamotka & Cytrus",
+      top: "#ffe099",
+      bottom: "#ffad5c",
+      glow: "rgba(255, 205, 115, 0.6)"
+    },
+    skupienie: {
+      title: "Skupienie",
+      scent: "Kapsuła: Drzewo Sandałowe",
+      top: "#e6f3ff",
+      bottom: "#b8dcff",
+      glow: "rgba(195, 228, 255, 0.55)"
+    },
+    relaks: {
+      title: "Relaks",
+      scent: "Kapsuła: Biała Herbata & Figa",
+      top: "#ffc285",
+      bottom: "#ff8c5a",
+      glow: "rgba(255, 160, 100, 0.55)"
+    },
+    sen: {
+      title: "Głęboki Sen",
+      scent: "Kapsuła: Lawenda & Rumianek",
+      top: "#ff7b39",
+      bottom: "#d9381e",
+      glow: "rgba(255, 85, 35, 0.55)"
+    }
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function selectScene(key, btn) {
+    if (!systemOn) toggleSystem();
+    document.querySelectorAll(".scene-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    const s = scenes[key];
+    document.getElementById("sceneTitle").textContent = s.title;
+    document.getElementById("sceneScent").textContent = s.scent;
+    document.documentElement.style.setProperty("--beam-top", s.top);
+    document.documentElement.style.setProperty("--beam-bottom", s.bottom);
+    document.documentElement.style.setProperty("--glow-color", s.glow);
+    showToast("Aktywowano scenę: " + s.title);
+  }
+
+  function updateLight(val) {
+    document.getElementById("lightVal").textContent = val + "%";
+    const opacity = val / 100;
+    document.getElementById("hwBeamStrip").style.opacity = opacity;
+    document.getElementById("hwGlow").style.opacity = Math.max(0.2, opacity);
+    document.getElementById("ambientHalo").style.opacity = opacity;
+  }
+
+  function updateMist(val) {
+    const labels = ["Wyłączona", "Poziom 1 (Delikatny)", "Poziom 2 (Średni)", "Poziom 3 (Intensywny)"];
+    document.getElementById("mistVal").textContent = labels[val];
+    const mist = document.getElementById("mistStream");
+    mist.style.display = (val == 0 || !systemOn) ? "none" : "block";
+    mist.style.opacity = val * 0.3;
+  }
+
+  function toggleSystem() {
+    systemOn = !systemOn;
+    const btn = document.getElementById("powerBtn");
+    const dot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    if (systemOn) {
+      btn.classList.remove("off");
+      dot.classList.remove("dot-offline");
+      statusText.textContent = "Sypialnia • Online";
+      document.getElementById("ambientHalo").style.display = "block";
+      document.getElementById("hwBeamStrip").style.opacity = "1";
+      document.getElementById("hwGlow").style.opacity = "1";
+      updateMist(document.getElementById("mistSlider").value);
+      showToast("System AURÉL włączony");
+    } else {
+      btn.classList.add("off");
+      dot.classList.add("dot-offline");
+      statusText.textContent = "Sypialnia • Czuwanie";
+      document.getElementById("ambientHalo").style.display = "none";
+      document.getElementById("hwBeamStrip").style.opacity = "0.15";
+      document.getElementById("hwGlow").style.opacity = "0.15";
+      document.getElementById("mistStream").style.display = "none";
+      showToast("System w trybie uśpienia");
+    }
+  }
+
+  function toggleBeamDevice(on) {
+    document.getElementById("hwBeam").style.opacity = on ? "1" : "0.25";
+    showToast(on ? "AURÉL Beam włączony" : "AURÉL Beam wyłączony");
+  }
+
+  function toggleGlowDevice(on) {
+    document.getElementById("hwGlow").style.opacity = on ? "1" : "0.25";
+    showToast(on ? "AURÉL Glow włączony" : "AURÉL Glow wyłączony");
+  }
+
+  function toggleDevice(name, on) {
+    showToast(name + (on ? " połączony" : " rozłączony"));
+  }
+
+  function swapCapsule(name, pct) {
+    document.getElementById("activeCapsuleName").textContent = name;
+    document.getElementById("capsulePct").textContent = pct + "%";
+    document.getElementById("capsuleBar").style.width = pct + "%";
+    document.getElementById("sceneScent").textContent = "Kapsuła: " + name.split("— ")[1];
+    showToast("Wykryto kapsułę NFC: " + name.split("— ")[1]);
+  }
+</script>
+
+</body>
+</html>

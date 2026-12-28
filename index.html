@@ -27,7 +27,7 @@
       <h1 class="greeting-title" id="greetingHeading">Good evening</h1>
       <p class="greeting-sub">Your space, your atmosphere.</p>
 
-      <div class="hero-card">
+      <div class="hero-card" id="homeHeroCard">
         <div class="hero-overlay"></div>
         <div class="hero-content">
           <div class="active-pill" id="heroStateBadge">● ACTIVE</div>
@@ -40,7 +40,6 @@
 
       <div class="section-header"><span class="section-title">Quick Atmospheres</span></div>
       <div class="quick-grid" id="quickAtmospheresGrid"></div>
-
       <div class="section-header">
         <span class="section-title">My Devices</span>
         <button class="back-btn" style="margin:0; font-size:12px;" onclick="switchTab('devices')">Manage →</button>
@@ -74,7 +73,8 @@
 
     <section id="view-atmosphere-details" class="view">
       <button class="back-btn" onclick="switchTab('atmospheres')">← Back to Atmospheres</button>
-      <div class="hero-card" id="detailBanner" style="min-height:180px; margin-bottom:18px;">
+      <div class="hero-card" id="detailBanner" style="min-height:190px; margin-bottom:18px;">
+        <div class="hero-overlay"></div>
         <div class="hero-content">
           <div class="active-pill" id="detailMoodLabel">CALM</div>
           <h2 class="hero-title" id="detailTitle">Evening Reset</h2>
@@ -109,9 +109,21 @@
     </section>
 
     <section id="view-device-control" class="view">
-      <button class="back-btn" onclick="switchTab('devices')">← Back to Devices</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <button class="back-btn" style="margin:0;" onclick="switchTab('devices')">← Back</button>
+        <button class="btn-secondary" id="bleConnectBtn" onclick="connectBluetoothDevice()" style="padding:7px 14px; font-size:12px;">Pair Bluetooth</button>
+      </div>
       <h1 class="greeting-title" id="ctrlTitle">AURÉL One</h1>
-      <p class="greeting-sub">Independent light & 3-capsule fragrance control.</p>
+      <p class="greeting-sub">Live ambient core & 3-capsule fragrance control.</p>
+
+      <div class="visualizer-card">
+        <div class="halo-ring" id="visualHalo">
+          <div class="mist-stream" id="visualMist"></div>
+          <div class="diffuser-core">AURÉL</div>
+        </div>
+        <div style="font-size:12px; opacity:0.85;" id="visualStatusLine">Warm Ambient · Mist 60%</div>
+        <div class="vials-row" id="visualVialsRow"></div>
+      </div>
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -163,8 +175,8 @@
         </div>
       </div>
       <div class="card">
-        <div class="section-title" style="margin-bottom:10px;">Step 2 — Choose your lighting</div>
-        <div class="pill-grid" id="lightPresetPills" style="margin-bottom:14px;">
+        <div class="section-title">Step 2 — Lighting</div>
+        <div class="pill-grid" id="lightPresetPills">
           <button type="button" class="choice-pill selected" onclick="selectSinglePill(this)">Warm white</button>
           <button type="button" class="choice-pill" onclick="selectSinglePill(this)">Soft white</button>
           <button type="button" class="choice-pill" onclick="selectSinglePill(this)">Neutral</button>
@@ -173,31 +185,25 @@
         <div class="control-header"><span>Brightness</span><span class="control-val" id="createBrightVal">65%</span></div>
         <input type="range" id="createBrightSlider" min="10" max="100" value="65" oninput="document.getElementById('createBrightVal').innerText = this.value + '%'" />
       </div>
-      <div class="card"><div class="section-title" style="margin-bottom:10px;">Step 3 — Blend your scents</div><div id="createBlendContainer"></div></div>
+      <div class="card"><div class="section-title">Step 3 — Scent Blend</div><div id="createBlendContainer"></div></div>
       <div class="card">
-        <div class="section-title" style="margin-bottom:8px;">Step 4 — Save your atmosphere</div>
-        <input type="text" class="input-text" id="createNameInput" placeholder="e.g. Sunday Morning..." />
-        <input type="text" class="input-text" id="createDescInput" placeholder="Short description (optional)" style="margin-top:8px;" />
+        <div class="section-title">Step 4 — Save Ritual</div>
+        <input type="text" class="input-text" id="createNameInput" placeholder="Ritual name..." />
+        <input type="text" class="input-text" id="createDescInput" placeholder="Short note..." />
         <button class="btn-primary" onclick="saveAtmosphere()">Save Atmosphere</button>
       </div>
     </section>
 
     <section id="view-profile" class="view">
       <h1 class="greeting-title">Profile & Space</h1>
-      <p class="greeting-sub">Personalize your AURÉL home ecosystem.</p>
       <div class="card" style="display:flex; align-items:center; gap:14px;">
         <div style="width:48px; height:48px; border-radius:50%; background:var(--champagne); display:flex; align-items:center; justify-content:center; font-weight:600;">A</div>
         <div><h3>AURÉL Member</h3><p style="font-size:13px; color:var(--taupe);">hello@aurelhome.com · My Sanctuary</p></div>
       </div>
-      <div class="section-header"><span class="section-title">Music & Sound Sync</span></div>
+      <div class="section-header"><span class="section-title">Music Sync</span></div>
       <div class="card">
         <div class="device-row" onclick="toggleMusicService('spotify')"><div class="device-info"><h4>Spotify</h4><p id="spotifyStatusText">Tap to connect</p></div><span class="badge badge-muted" id="spotifyBadge">Connect</span></div>
         <div class="device-row" onclick="toggleMusicService('apple')"><div class="device-info"><h4>Apple Music</h4><p id="appleStatusText">Tap to connect</p></div><span class="badge badge-muted" id="appleBadge">Connect</span></div>
-      </div>
-      <div class="section-header"><span class="section-title">Schedules</span></div>
-      <div class="card">
-        <div class="device-row"><div class="device-info"><h4>Morning Ritual (07:30)</h4><p>Warm light + Coffee mist</p></div><label class="switch"><input type="checkbox" checked onchange="showToast('Schedule updated')" /><span class="slider-round"></span></label></div>
-        <div class="device-row"><div class="device-info"><h4>Sleep Mode (23:00)</h4><p>Amber glow + Vanilla mist</p></div><label class="switch"><input type="checkbox" onchange="showToast('Schedule updated')" /><span class="slider-round"></span></label></div>
       </div>
     </section>
   </main>

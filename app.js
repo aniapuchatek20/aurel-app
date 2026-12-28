@@ -30,21 +30,32 @@ function toggleMasterPower() {
   showToast(deviceState.power ? 'AURÉL One turned on' : 'AURÉL One in standby');
 }
 
-function getScentName(id) {
-  const found = SCENT_CATALOG.find(s => s.id === id);
-  return found ? found.name : 'Empty';
+function getScentMeta(id) {
+  return SCENT_CATALOG.find(s => s.id === id) || { name: 'Empty', color: '#B38A58' };
 }
 
 function getBlendSummary(blendObj) {
   const parts = [];
-  if (blendObj.slot1 > 0) parts.push(`${getScentName(deviceState.slots[0].scentId)} ${blendObj.slot1}%`);
-  if (blendObj.slot2 > 0) parts.push(`${getScentName(deviceState.slots[1].scentId)} ${blendObj.slot2}%`);
-  if (blendObj.slot3 > 0) parts.push(`${getScentName(deviceState.slots[2].scentId)} ${blendObj.slot3}%`);
+  if (blendObj.slot1 > 0) parts.push(`${getScentMeta(deviceState.slots[0].scentId).name} ${blendObj.slot1}%`);
+  if (blendObj.slot2 > 0) parts.push(`${getScentMeta(deviceState.slots[1].scentId).name} ${blendObj.slot2}%`);
+  if (blendObj.slot3 > 0) parts.push(`${getScentMeta(deviceState.slots[2].scentId).name} ${blendObj.slot3}%`);
   return parts.length ? parts.join(' · ') : 'No scent';
+}
+
+function applyAmbientTheme(hexColor, isOn) {
+  const glow = isOn ? `${hexColor}66` : 'rgba(180, 170, 160, 0.12)';
+  document.documentElement.style.setProperty('--room-glow', glow);
 }
 
 function renderHome() {
   const current = atmospheres.find(a => a.id === activeAtmosphereId) || atmospheres[0];
+  const heroCard = document.getElementById('homeHeroCard');
+  if (heroCard && current.image) {
+    heroCard.style.backgroundImage = `url('${current.image}')`;
+  }
+
+  applyAmbientTheme(deviceState.color, deviceState.power && deviceState.lightOn);
+
   document.getElementById('heroTitle').innerText = current.name;
   document.getElementById('heroDesc').innerText = current.desc;
   document.getElementById('heroStateBadge').innerText = deviceState.power ? '● ACTIVE' : '○ STANDBY';
@@ -85,23 +96,26 @@ function quickActivate(id) {
 }
 
 function renderAtmospheresList() {
-  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => `
-    <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
-      <div class="atmo-banner" style="background:${a.gradient};">
-        <span class="active-pill" style="margin:0;">${a.mood}</span><span>${a.favorite ? '★' : ''}</span>
-      </div>
-      <div class="atmo-body">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>${a.name}</h3>${a.id === activeAtmosphereId ? '<span class="badge badge-connected">Active</span>' : ''}
+  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => {
+    const bgStyle = a.image ? `background-image:url('${a.image}');` : `background:${a.gradient};`;
+    return `
+      <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
+        <div class="atmo-banner" style="${bgStyle}">
+          <span class="active-pill" style="margin:0;">${a.mood}</span><span>${a.favorite ? '★' : ''}</span>
         </div>
-        <p>${a.desc}</p>
-        <div class="atmo-tags">
-          <span class="tag-soft">${a.lightPreset} (${a.brightness}%)</span>
-          <span class="tag-soft">${getBlendSummary(a.blend)}</span>
+        <div class="atmo-body">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>${a.name}</h3>${a.id === activeAtmosphereId ? '<span class="badge badge-connected">Active</span>' : ''}
+          </div>
+          <p>${a.desc}</p>
+          <div class="atmo-tags">
+            <span class="tag-soft">${a.lightPreset} (${a.brightness}%)</span>
+            <span class="tag-soft">${getBlendSummary(a.blend)}</span>
+          </div>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function openCurrentDetails() { openAtmosphereDetails(activeAtmosphereId); }
@@ -110,7 +124,8 @@ function openAtmosphereDetails(id) {
   selectedDetailId = id;
   const a = atmospheres.find(item => item.id === id);
   if (!a) return;
-  document.getElementById('detailBanner').style.background = a.gradient;
+  const banner = document.getElementById('detailBanner');
+  banner.style.backgroundImage = a.image ? `url('${a.image}')` : a.gradient;
   document.getElementById('detailMoodLabel').innerText = a.mood.toUpperCase();
   document.getElementById('detailTitle').innerText = a.name;
   document.getElementById('detailDesc').innerText = a.desc;
@@ -119,7 +134,6 @@ function openAtmosphereDetails(id) {
   document.getElementById('favToggleBtn').innerText = a.favorite ? '★ Favorited' : '☆ Favorite';
   switchTab('atmosphere-details');
 }
-
 function activateSelectedAtmosphere() { quickActivate(selectedDetailId); switchTab('home'); }
 
 function toggleFavoriteSelected() {
@@ -129,6 +143,7 @@ function toggleFavoriteSelected() {
   saveState(); openAtmosphereDetails(selectedDetailId); renderAtmospheresList();
   showToast(a.favorite ? 'Added to favorites' : 'Removed from favorites');
 }
+
 function deleteSelectedAtmosphere() {
   if (atmospheres.length <= 1) { showToast('At least one atmosphere must remain'); return; }
   atmospheres = atmospheres.filter(a => a.id !== selectedDetailId);
@@ -171,7 +186,7 @@ function selectSinglePill(btn) {
 function renderCreateBlendSliders(blend) {
   document.getElementById('createBlendContainer').innerHTML = deviceState.slots.map((s, idx) => {
     const val = blend['slot' + (idx + 1)] || 0;
-    return `<div class="slot-box"><div class="slot-top"><span>Slot ${s.slot}: ${getScentName(s.scentId)}</span><span class="control-val" id="createSlotVal${idx}">${val}%</span></div><input type="range" id="createSlotRange${idx}" min="0" max="100" step="10" value="${val}" oninput="document.getElementById('createSlotVal${idx}').innerText = this.value + '%'" /></div>`;
+    return `<div class="slot-box"><div class="slot-top"><span>Slot ${s.slot}: ${getScentMeta(s.scentId).name}</span><span class="control-val" id="createSlotVal${idx}">${val}%</span></div><input type="range" id="createSlotRange${idx}" min="0" max="100" step="10" value="${val}" oninput="document.getElementById('createSlotVal${idx}').innerText = this.value + '%'" /></div>`;
   }).join('');
 }
 
@@ -192,15 +207,51 @@ function saveAtmosphere() {
     if (idx !== -1) atmospheres[idx] = { ...atmospheres[idx], name, mood, desc, lightPreset, brightness, blend };
     showToast('Atmosphere updated');
   } else {
-    const newAtmo = { id: 'custom-' + Date.now(), name, mood, desc, lightPreset, brightness, color: '#F5C682', blend, gradient: 'linear-gradient(135deg, #6E5A47 0%, #C7A986 100%)', favorite: true };
+    const newAtmo = {
+      id: 'custom-' + Date.now(), name, mood, desc, lightPreset, brightness,
+      color: '#F5C682', blend,
+      image: 'https://unsplash.com',
+      gradient: 'linear-gradient(135deg, #6E5A47 0%, #C7A986 100%)', favorite: true
+    };
     atmospheres.unshift(newAtmo);
     activeAtmosphereId = newAtmo.id;
     showToast('New atmosphere saved');
   }
   editingAtmosphereId = null; saveState(); renderAll(); switchTab('atmospheres');
 }
-
 function openDeviceControl() { renderDeviceControl(); switchTab('device-control'); }
+
+function renderVisualizer() {
+  const halo = document.getElementById('visualHalo');
+  const mist = document.getElementById('visualMist');
+  const statusLine = document.getElementById('visualStatusLine');
+  const vialsRow = document.getElementById('visualVialsRow');
+  if (!halo || !vialsRow) return;
+
+  const isLightActive = deviceState.power && deviceState.lightOn;
+  const isScentActive = deviceState.power && deviceState.scentOn;
+
+  halo.style.opacity = isLightActive ? Math.max(0.35, deviceState.brightness / 100) : '0.2';
+  halo.style.boxShadow = isLightActive ? `0 0 ${20 + deviceState.brightness * 0.35}px ${deviceState.color}` : 'none';
+  mist.className = isScentActive ? 'mist-stream' : 'mist-stream off';
+
+  statusLine.innerText = !deviceState.power
+    ? 'Standby Mode'
+    : `${isLightActive ? `Light ${deviceState.brightness}%` : 'Light Off'} · ${isScentActive ? `Mist ${deviceState.mistIntensity}%` : 'Diffuser Off'}`;
+
+  vialsRow.innerHTML = deviceState.slots.map(s => {
+    const meta = getScentMeta(s.scentId);
+    return `
+      <div class="vial-item">
+        <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${meta.name}</div>
+        <div class="vial-bar-bg">
+          <div class="vial-bar-fill" style="width:${s.level}%; background:${meta.color};"></div>
+        </div>
+        <div style="opacity:0.75;">${s.level}% · Mix ${s.ratio}%</div>
+      </div>
+    `;
+  }).join('');
+}
 
 function renderDeviceControl() {
   document.getElementById('ctrlTitle').innerText = deviceState.name;
@@ -214,6 +265,8 @@ function renderDeviceControl() {
   document.getElementById('tempVal').innerText = `${deviceState.temp < 3200 ? 'Warm White' : 'Neutral'} (${deviceState.temp}K)`;
   document.getElementById('mistIntensitySlider').value = deviceState.mistIntensity;
   document.getElementById('mistIntensityVal').innerText = deviceState.mistIntensity + '%';
+
+  renderVisualizer();
 
   document.getElementById('capsuleSlotsContainer').innerHTML = deviceState.slots.map((s, idx) => `
     <div class="slot-box">
@@ -232,19 +285,18 @@ function renderDeviceControl() {
 
   document.getElementById('devCardTitle').innerText = deviceState.name;
   document.getElementById('devCardCapsulesPreview').innerHTML = deviceState.slots.map(s =>
-    `<span class="tag-soft">Slot ${s.slot}: ${getScentName(s.scentId)} (${s.level}%)</span>`
+    `<span class="tag-soft">Slot ${s.slot}: ${getScentMeta(s.scentId).name} (${s.level}%)</span>`
   ).join('');
 }
 
-function changeSlotCapsule(idx, id) { deviceState.slots[idx].scentId = id; saveState(); renderAll(); showToast(`Slot ${idx + 1}: ${getScentName(id)}`); }
+function changeSlotCapsule(idx, id) { deviceState.slots[idx].scentId = id; saveState(); renderAll(); showToast(`Slot ${idx + 1}: ${getScentMeta(id).name}`); }
 function changeSlotRatio(idx, val) { deviceState.slots[idx].ratio = parseInt(val, 10); saveState(); renderDeviceControl(); renderHome(); }
 
 function selectLightColor(el) {
   document.querySelectorAll('#lightSwatches .swatch').forEach(s => s.classList.remove('selected'));
   el.classList.add('selected');
   deviceState.color = el.getAttribute('data-color');
-  document.documentElement.style.setProperty('--room-glow', deviceState.color + '75');
-  saveState(); showToast('Ambient tone updated');
+  saveState(); renderAll(); showToast('Ambient tone updated');
 }
 
 function updateDeviceState() {
@@ -260,6 +312,28 @@ function saveDeviceSettings() {
   deviceState.name = document.getElementById('deviceNameInput').value.trim() || 'AURÉL One';
   deviceState.room = document.getElementById('deviceRoomInput').value.trim() || 'Living Room';
   saveState(); renderAll(); showToast('Device settings saved');
+}
+
+async function connectBluetoothDevice() {
+  const btn = document.getElementById('bleConnectBtn');
+  if (!navigator.bluetooth) {
+    showToast('Web Bluetooth works in Chrome / Edge');
+    return;
+  }
+  try {
+    showToast('Scanning for AURÉL One...');
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'AUREL' }],
+      optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb']
+    });
+    deviceState.bleConnected = true;
+    btn.innerText = '● BLE Linked';
+    btn.style.background = '#E9F3EC';
+    btn.style.color = '#5B8C6A';
+    showToast(`Paired with ${device.name}`);
+  } catch (err) {
+    showToast('Bluetooth pairing cancelled');
+  }
 }
 
 let musicConnected = { spotify: false, apple: false };

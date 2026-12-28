@@ -105,25 +105,41 @@ function quickActivate(id) {
   showToast(`Activated: ${chosen.name}`);
 }
 
+const ROOM_PHOTOS = {
+  'morning-ritual': 'morning.jpg',
+  'evening-reset': 'evening.jpg',
+  'deep-focus': 'focus.jpg',
+  'sleep-mode': 'sleep.jpg',
+  'spa-moment': 'spa.jpg'
+};
+
 function renderAtmospheresList() {
-  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => `
-    <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
-      <div class="atmo-banner" style="background:${a.gradient};">
-        <span class="active-pill" style="margin:0;">${a.mood}</span><span>${a.favorite ? '★' : ''}</span>
-      </div>
-      <div class="atmo-body">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>${a.name}</h3>${a.id === activeAtmosphereId ? '<span class="badge badge-connected">Active</span>' : ''}
+  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => {
+    const photoUrl = ROOM_PHOTOS[a.id] || 'evening.jpg';
+    return `
+      <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
+        <div class="atmo-banner" style="background: ${a.gradient}; background-image: url('${photoUrl}'), ${a.gradient}; background-size: cover; background-position: center;">
+          <span class="active-pill" style="margin:0; align-self:flex-start;">${a.mood}</span>
+          <span style="font-size:18px; text-shadow:0 2px 6px rgba(0,0,0,0.4);">${a.favorite ? '★' : ''}</span>
         </div>
-        <p>${a.desc}</p>
-        <div class="atmo-tags">
-          <span class="tag-soft">${a.lightPreset} (${a.brightness}%)</span>
-          <span class="tag-soft">${getBlendSummary(a.blend)}</span>
+        <div class="atmo-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <h3>${a.name}</h3>
+            ${a.id === activeAtmosphereId
+              ? '<span class="badge badge-connected">● Active</span>'
+              : `<button class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="event.stopPropagation(); quickActivate('${a.id}')">Activate</button>`}
+          </div>
+          <p>${a.desc}</p>
+          <div class="atmo-tags">
+            <span class="tag-soft">☀ ${a.lightPreset} · ${a.brightness}%</span>
+            <span class="tag-soft">✦ ${getBlendSummary(a.blend)}</span>
+          </div>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
+
 
 function openCurrentDetails() { openAtmosphereDetails(activeAtmosphereId); }
 

@@ -141,7 +141,6 @@ function openAtmosphereDetails(id) {
   switchTab('atmosphere-details');
 }
 
-}
 function activateSelectedAtmosphere() { quickActivate(selectedDetailId); switchTab('home'); }
 
 function toggleFavoriteSelected() {

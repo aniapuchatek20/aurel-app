@@ -1,6 +1,15 @@
+const ROOM_PHOTOS = {
+  'morning-ritual': 'https://pexels.com',
+  'evening-reset': 'https://pexels.com',
+  'deep-focus': 'https://pexels.com',
+  'sleep-mode': 'https://pexels.com',
+  'spa-moment': 'https://pexels.com'
+};
+
 function initGreeting() {
   const hour = new Date().getHours();
   const el = document.getElementById('greetingHeading');
+  if (!el) return;
   if (hour < 12) el.innerText = 'Good morning';
   else if (hour < 18) el.innerText = 'Good afternoon';
   else el.innerText = 'Good evening';
@@ -18,6 +27,7 @@ function switchTab(tabName) {
 
 function showToast(msg) {
   const t = document.getElementById('toast');
+  if (!t) return;
   t.innerText = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2200);
@@ -50,8 +60,9 @@ function applyAmbientTheme(hexColor, isOn) {
 function renderHome() {
   const current = atmospheres.find(a => a.id === activeAtmosphereId) || atmospheres[0];
   const heroCard = document.getElementById('homeHeroCard');
+  const photoUrl = ROOM_PHOTOS[current.id] || ROOM_PHOTOS['evening-reset'];
   if (heroCard) {
-    heroCard.style.background = current.gradient;
+    heroCard.style.backgroundImage = `url('${photoUrl}'), ${current.gradient}`;
   }
 
   const isLightActive = deviceState.power && deviceState.lightOn;
@@ -105,22 +116,14 @@ function quickActivate(id) {
   showToast(`Activated: ${chosen.name}`);
 }
 
-const ROOM_PHOTOS = {
-  'morning-ritual': 'https://unsplash.com',
-  'evening-reset': 'https://unsplash.com',
-  'deep-focus': 'https://unsplash.com',
-  'sleep-mode': 'https://unsplash.com',
-  'spa-moment': 'https://unsplash.com'
-};
-
 function renderAtmospheresList() {
   document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => {
-    const photoUrl = a.image || ROOM_PHOTOS[a.id] || ROOM_PHOTOS['evening-reset'];
+    const photoUrl = ROOM_PHOTOS[a.id] || ROOM_PHOTOS['evening-reset'];
     return `
       <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
         <div class="atmo-banner" style="background:${a.gradient};">
           <img src="${photoUrl}" alt="${a.name}" class="atmo-banner-img" onerror="this.style.display='none'" />
-          <span class="active-pill" style="margin:0;">${a.mood}</span>
+          <span class="active-pill" style="margin:0; align-self:flex-start;">${a.mood}</span>
           <span style="font-size:18px; text-shadow:0 2px 6px rgba(0,0,0,0.4);">${a.favorite ? '★' : ''}</span>
         </div>
         <div class="atmo-body">
@@ -141,14 +144,15 @@ function renderAtmospheresList() {
   }).join('');
 }
 
-
 function openCurrentDetails() { openAtmosphereDetails(activeAtmosphereId); }
 
 function openAtmosphereDetails(id) {
   selectedDetailId = id;
   const a = atmospheres.find(item => item.id === id);
   if (!a) return;
-  document.getElementById('detailBanner').style.background = a.gradient;
+  const photoUrl = ROOM_PHOTOS[a.id] || ROOM_PHOTOS['evening-reset'];
+  const banner = document.getElementById('detailBanner');
+  banner.style.backgroundImage = `url('${photoUrl}'), ${a.gradient}`;
   document.getElementById('detailMoodLabel').innerText = a.mood.toUpperCase();
   document.getElementById('detailTitle').innerText = a.name;
   document.getElementById('detailDesc').innerText = a.desc;
@@ -156,8 +160,6 @@ function openAtmosphereDetails(id) {
   document.getElementById('detailScentInfo').innerText = getBlendSummary(a.blend);
   document.getElementById('favToggleBtn').innerText = a.favorite ? '★ Favorited' : '☆ Favorite';
   switchTab('atmosphere-details');
-}
-
 }
 function activateSelectedAtmosphere() { quickActivate(selectedDetailId); switchTab('home'); }
 
@@ -235,7 +237,6 @@ function saveAtmosphere() {
     const newAtmo = {
       id: 'custom-' + Date.now(), name, mood, desc, lightPreset, brightness,
       color: '#F5C682', blend,
-      image: 'https://unsplash.com',
       gradient: 'linear-gradient(135deg, #6E5A47 0%, #C7A986 100%)', favorite: true
     };
     atmospheres.unshift(newAtmo);
@@ -341,24 +342,13 @@ function saveDeviceSettings() {
 
 async function connectBluetoothDevice() {
   const btn = document.getElementById('bleConnectBtn');
-  if (!navigator.bluetooth) {
-    showToast('Web Bluetooth works in Chrome / Edge');
-    return;
-  }
+  if (!navigator.bluetooth) { showToast('Web Bluetooth works in Chrome / Edge'); return; }
   try {
     showToast('Scanning for AURÉL One...');
-    const device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'AUREL' }],
-      optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb']
-    });
-    deviceState.bleConnected = true;
-    btn.innerText = '● BLE Linked';
-    btn.style.background = '#E9F3EC';
-    btn.style.color = '#5B8C6A';
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'AUREL' }], optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb'] });
+    deviceState.bleConnected = true; btn.innerText = '● BLE Linked';
     showToast(`Paired with ${device.name}`);
-  } catch (err) {
-    showToast('Bluetooth pairing cancelled');
-  }
+  } catch (err) { showToast('Bluetooth pairing cancelled'); }
 }
 
 let musicConnected = { spotify: false, apple: false };

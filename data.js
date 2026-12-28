@@ -7,7 +7,7 @@ const SCENT_CATALOG = [
   { id: 'floral', name: 'White Neroli Floral', category: 'Floral', color: '#D4A5A5' }
 ];
 
-let atmospheres = JSON.parse(localStorage.getItem('aurel_atmospheres_v5')) || [
+let atmospheres = JSON.parse(localStorage.getItem('aurel_atmospheres_v6')) || [
   {
     id: 'morning-ritual',
     name: 'Morning Ritual',
@@ -70,7 +70,7 @@ let atmospheres = JSON.parse(localStorage.getItem('aurel_atmospheres_v5')) || [
   }
 ];
 
-let deviceState = JSON.parse(localStorage.getItem('aurel_device_v5')) || {
+let deviceState = JSON.parse(localStorage.getItem('aurel_device_v6')) || {
   power: true,
   bleConnected: false,
   name: 'AURÉL One',
@@ -88,12 +88,12 @@ let deviceState = JSON.parse(localStorage.getItem('aurel_device_v5')) || {
   ]
 };
 
-let activeAtmosphereId = localStorage.getItem('aurel_active_id_v5') || 'evening-reset';
+let activeAtmosphereId = localStorage.getItem('aurel_active_id_v6') || 'evening-reset';
 let selectedDetailId = activeAtmosphereId;
 let editingAtmosphereId = null;
 
 function saveState() {
-  localStorage.setItem('aurel_atmospheres_v5', JSON.stringify(atmospheres));
-  localStorage.setItem('aurel_device_v5', JSON.stringify(deviceState));
-  localStorage.setItem('aurel_active_id_v5', activeAtmosphereId);
+  localStorage.setItem('aurel_atmospheres_v6', JSON.stringify(atmospheres));
+  localStorage.setItem('aurel_device_v6', JSON.stringify(deviceState));
+  localStorage.setItem('aurel_active_id_v6', activeAtmosphereId);
 }

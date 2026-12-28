@@ -50,18 +50,28 @@ function applyAmbientTheme(hexColor, isOn) {
 function renderHome() {
   const current = atmospheres.find(a => a.id === activeAtmosphereId) || atmospheres[0];
   const heroCard = document.getElementById('homeHeroCard');
-  if (heroCard && current.image) {
-    heroCard.style.backgroundImage = `url('${current.image}')`;
+  if (heroCard) {
+    heroCard.style.background = current.gradient;
   }
 
-  applyAmbientTheme(deviceState.color, deviceState.power && deviceState.lightOn);
+  const isLightActive = deviceState.power && deviceState.lightOn;
+  const isScentActive = deviceState.power && deviceState.scentOn;
+  applyAmbientTheme(deviceState.color, isLightActive);
+
+  const homeHalo = document.getElementById('homeVisualHalo');
+  const homeMist = document.getElementById('homeVisualMist');
+  if (homeHalo && homeMist) {
+    homeHalo.style.opacity = isLightActive ? Math.max(0.35, deviceState.brightness / 100) : '0.2';
+    homeHalo.style.boxShadow = isLightActive ? `0 0 ${18 + deviceState.brightness * 0.35}px ${deviceState.color}` : 'none';
+    homeMist.className = isScentActive ? 'mist-stream' : 'mist-stream off';
+  }
 
   document.getElementById('heroTitle').innerText = current.name;
   document.getElementById('heroDesc').innerText = current.desc;
   document.getElementById('heroStateBadge').innerText = deviceState.power ? '● ACTIVE' : '○ STANDBY';
 
-  const blendText = deviceState.scentOn && deviceState.power ? getBlendSummary(current.blend) : 'Scent off';
-  const lightText = deviceState.lightOn && deviceState.power ? `${current.lightPreset} · ${deviceState.brightness}%` : 'Light off';
+  const blendText = isScentActive ? getBlendSummary(current.blend) : 'Scent off';
+  const lightText = isLightActive ? `${current.lightPreset} · ${deviceState.brightness}%` : 'Light off';
   document.getElementById('heroPills').innerHTML = `<span class="meta-tag">${lightText}</span><span class="meta-tag">${blendText}</span>`;
 
   document.getElementById('quickAtmospheresGrid').innerHTML = atmospheres.slice(0, 4).map(a => `
@@ -96,26 +106,23 @@ function quickActivate(id) {
 }
 
 function renderAtmospheresList() {
-  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => {
-    const bgStyle = a.image ? `background-image:url('${a.image}');` : `background:${a.gradient};`;
-    return `
-      <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
-        <div class="atmo-banner" style="${bgStyle}">
-          <span class="active-pill" style="margin:0;">${a.mood}</span><span>${a.favorite ? '★' : ''}</span>
+  document.getElementById('atmospheresListContainer').innerHTML = atmospheres.map(a => `
+    <div class="atmo-card ${a.id === activeAtmosphereId ? 'active' : ''}" onclick="openAtmosphereDetails('${a.id}')">
+      <div class="atmo-banner" style="background:${a.gradient};">
+        <span class="active-pill" style="margin:0;">${a.mood}</span><span>${a.favorite ? '★' : ''}</span>
+      </div>
+      <div class="atmo-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>${a.name}</h3>${a.id === activeAtmosphereId ? '<span class="badge badge-connected">Active</span>' : ''}
         </div>
-        <div class="atmo-body">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3>${a.name}</h3>${a.id === activeAtmosphereId ? '<span class="badge badge-connected">Active</span>' : ''}
-          </div>
-          <p>${a.desc}</p>
-          <div class="atmo-tags">
-            <span class="tag-soft">${a.lightPreset} (${a.brightness}%)</span>
-            <span class="tag-soft">${getBlendSummary(a.blend)}</span>
-          </div>
+        <p>${a.desc}</p>
+        <div class="atmo-tags">
+          <span class="tag-soft">${a.lightPreset} (${a.brightness}%)</span>
+          <span class="tag-soft">${getBlendSummary(a.blend)}</span>
         </div>
       </div>
-    `;
-  }).join('');
+    </div>
+  `).join('');
 }
 
 function openCurrentDetails() { openAtmosphereDetails(activeAtmosphereId); }
@@ -124,8 +131,7 @@ function openAtmosphereDetails(id) {
   selectedDetailId = id;
   const a = atmospheres.find(item => item.id === id);
   if (!a) return;
-  const banner = document.getElementById('detailBanner');
-  banner.style.backgroundImage = a.image ? `url('${a.image}')` : a.gradient;
+  document.getElementById('detailBanner').style.background = a.gradient;
   document.getElementById('detailMoodLabel').innerText = a.mood.toUpperCase();
   document.getElementById('detailTitle').innerText = a.name;
   document.getElementById('detailDesc').innerText = a.desc;
@@ -133,6 +139,8 @@ function openAtmosphereDetails(id) {
   document.getElementById('detailScentInfo').innerText = getBlendSummary(a.blend);
   document.getElementById('favToggleBtn').innerText = a.favorite ? '★ Favorited' : '☆ Favorite';
   switchTab('atmosphere-details');
+}
+
 }
 function activateSelectedAtmosphere() { quickActivate(selectedDetailId); switchTab('home'); }
 
